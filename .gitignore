@@ -1,0 +1,25 @@
+# Environment & secrets
+.env
+*.env
+.env.*
+!.env.example
+
+# Python / FastAPI / Celery
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+celerybeat-schedule*
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

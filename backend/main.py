@@ -1,7 +1,3 @@
-import os
-
-from celery import Celery
-from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -15,28 +11,45 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from celery_app import process_pull_request
 
+app = FastAPI()
 
-load_dotenv()
+@app.post("/api/webhook")
+async def github_webhook(request: Request):
+    event = request.headers.get("X-GitHub-Event")
+    if event != "pull_request":
+        return {"status": "ignored", "reason": f"event '{event}' is not pull_request"}
 
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+    payload = await request.json()
+    action = payload.get("action")
 
-celery_app = Celery(
-    "secureguard",
-    broker=REDIS_URL,
-    backend=REDIS_URL,
-)
+    if action not in ("opened", "synchronize"):
+        return {"status": "ignored", "reason": f"action '{action}' is not handled"}
 
-@celery_app.task(name="tasks.process_pull_request")
-def process_pull_request(pr_data: dict):
-    repo_name = pr_data.get("repo_full_name")
-    pr_number = pr_data.get("pr_number")
-    pr_url = pr_data.get("pr_url")
-    action = pr_data.get("action")
+    pr = payload.get("pull_request", {})
+    repo = payload.get("repository", {})
 
-    print(f"[WORKER] Starting scan for {repo_name} PR #{pr_number} ({action})")
-    print(f"[WORKER] PR URL: {pr_url}")
+    task_payload = {
+        "action": action,
+        "pr_number": pr.get("number"),
+        "pr_url": pr.get("html_url"),
+        "diff_url": pr.get("diff_url"),
+        "repo_full_name": repo.get("full_name"),
+        "repo_clone_url": repo.get("clone_url"),
+        "head_sha": pr.get("head", {}).get("sha"),
+    }
 
-    # Put your heavy scan logic here (fetching diff, running static analysis, etc.)
+    # Queue the job in Redis and do NOT wait for it to finish
+    task = process_pull_request.delay(task_payload)
 
-    return {"status": "completed", "repo": repo_name, "pr_number": pr_number}
+    return JSONResponse(
+        status_code=200,
+        content={
+            "status": "queued",
+            "task_id": task.id,
+            "pr_url": task_payload["pr_url"],
+        },
+    )

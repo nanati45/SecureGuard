@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "RULE-001",
+      "title": "No raw SQL queries allowed",
+      "severity": "high",
+      "applies_to": [".py", ".js", ".ts", ".jsx", ".tsx"],
+      "description": "Avoid writing raw SQL strings or string-interpolated SQL queries (such as SELECT, INSERT, UPDATE, or DELETE statements). Use an ORM, query builder, or parameterized queries instead."
+    },
+    {
+      "id": "RULE-002",
+      "title": "All API route responses must be wrapped in try/except blocks",
+      "severity": "medium",
+      "applies_to": [".py"],
+      "description": "API route handlers and endpoints should handle unexpected errors with explicit try/except blocks and return clean error responses rather than letting unhandled exceptions crash the request."
+    },
+    {
+      "id": "RULE-003",
+      "title": "No console.log or print statements in production code",
+      "severity": "low",
+      "applies_to": [".py", ".js", ".ts", ".jsx", ".tsx"],
+      "description": "Remove temporary print() and console.log() debug statements in application code; use a proper logger or structured logging instead."
+    }
+  ]
+}
